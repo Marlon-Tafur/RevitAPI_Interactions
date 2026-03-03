@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecosistema Revit — Guía Completa de Interacción entre Entornos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-card: #1c2333;
+      --bg-card-alt: #21293a;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent-primary: #00d4ff;
+      --accent-secondary: #ffd700;
+      --accent-tertiary: #00ff88;
+      --accent-danger: #ff6b6b;
+      --accent-purple: #bc8cff;
+      --accent-orange: #ff9248;
+      --border: rgba(0, 212, 255, 0.15);
+      --border-strong: rgba(0, 212, 255, 0.35);
+      --glow: rgba(0, 212, 255, 0.12);
+      --slide-transition: 450ms ease-out;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* === PROGRESS BAR === */
+    .progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-tertiary)); transition: width 0.4s; z-index: 100; box-shadow: 0 0 10px var(--accent-primary); }
+
+    /* === SLIDER === */
+    .slider { display: flex; height: 100vh; transition: transform var(--slide-transition); }
+    .slide {
+      min-width: 100vw; height: 100vh;
+      padding: 50px 80px;
+      display: flex; flex-direction: column; justify-content: center;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 24px 24px;
+      position: relative;
+    }
+
+    /* === NAV === */
+    .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); z-index: 50; background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.25); color: var(--accent-primary); width: 48px; height: 48px; border-radius: 50%; cursor: pointer; font-size: 22px; backdrop-filter: blur(8px); transition: all 0.25s; display: flex; align-items: center; justify-content: center; }
+    .nav-arrow:hover { background: var(--accent-primary); color: var(--bg-primary); box-shadow: 0 0 20px var(--glow); }
+    .nav-prev { left: 20px; }
+    .nav-next { right: 20px; }
+
+    /* === DOTS === */
+    .dots { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 50; flex-wrap: wrap; justify-content: center; max-width: 80vw; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); cursor: pointer; transition: all 0.3s; }
+    .dot.active { background: var(--accent-primary); transform: scale(1.4); box-shadow: 0 0 8px var(--accent-primary); }
+
+    /* === PAGE NUMBER === */
+    .page-number { position: fixed; bottom: 22px; right: 32px; font-size: 13px; opacity: 0.4; z-index: 50; font-family: 'JetBrains Mono', monospace; }
+
+    /* === ANIMATIONS === */
+    .slide-content { opacity: 0; transform: translateY(20px); transition: all 0.5s ease-out; }
+    .slide.active .slide-content { opacity: 1; transform: translateY(0); }
+    .slide.active .slide-content:nth-child(2) { transition-delay: 0.1s; }
+    .slide.active .slide-content:nth-child(3) { transition-delay: 0.15s; }
+    .slide.active .slide-content:nth-child(4) { transition-delay: 0.2s; }
+    .slide.active .slide-content:nth-child(5) { transition-delay: 0.25s; }
+    .slide.active .slide-content:nth-child(6) { transition-delay: 0.3s; }
+
+    /* === TYPOGRAPHY === */
+    .slide-title { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; margin-bottom: 24px; line-height: 1.2; }
+    .slide-title .accent { color: var(--accent-primary); }
+    .slide-title .accent-gold { color: var(--accent-secondary); }
+    .slide-title .accent-green { color: var(--accent-tertiary); }
+    .slide-subtitle { font-size: clamp(1rem, 1.5vw, 1.15rem); color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; max-width: 900px; }
+
+    /* === SECTION BADGE === */
+    .section-badge { display: inline-block; padding: 4px 14px; border: 1px solid var(--accent-primary); color: var(--accent-primary); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; border-radius: 4px; margin-bottom: 16px; font-family: 'JetBrains Mono', monospace; background: rgba(0,212,255,0.06); }
+    .section-badge.gold { border-color: var(--accent-secondary); color: var(--accent-secondary); background: rgba(255,215,0,0.06); }
+    .section-badge.green { border-color: var(--accent-tertiary); color: var(--accent-tertiary); background: rgba(0,255,136,0.06); }
+    .section-badge.red { border-color: var(--accent-danger); color: var(--accent-danger); background: rgba(255,107,107,0.06); }
+    .section-badge.purple { border-color: var(--accent-purple); color: var(--accent-purple); background: rgba(188,140,255,0.06); }
+    .section-badge.orange { border-color: var(--accent-orange); color: var(--accent-orange); background: rgba(255,146,72,0.06); }
+
+    /* === CARDS === */
+    .content-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin-bottom: 14px; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+    .content-card.glow { box-shadow: 0 0 25px var(--glow); border-color: var(--border-strong); }
+    .card-header { font-weight: 700; font-size: 1rem; margin-bottom: 10px; color: var(--accent-primary); }
+    .card-header.gold { color: var(--accent-secondary); }
+    .card-header.green { color: var(--accent-tertiary); }
+    .card-header.red { color: var(--accent-danger); }
+    .card-header.purple { color: var(--accent-purple); }
+    .card-header.orange { color: var(--accent-orange); }
+    .card-body { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.65; }
+    .card-body strong { color: var(--text-primary); }
+
+    /* === GRID === */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+    /* === CODE === */
+    .code-block { background: #0d1117; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 16px 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; overflow-x: auto; color: #c9d1d9; margin: 10px 0; }
+    .code-block .kw { color: #ff7b72; }
+    .code-block .fn { color: #d2a8ff; }
+    .code-block .str { color: #a5d6ff; }
+    .code-block .cm { color: #6e7681; font-style: italic; }
+    .code-block .tp { color: #79c0ff; }
+    .code-block .num { color: #ffa657; }
+    .code-block .op { color: #ff7b72; }
+
+    /* === TABLES === */
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 10px 0; }
+    .styled-table th { background: rgba(0,212,255,0.1); color: var(--accent-primary); text-align: left; padding: 10px 14px; font-weight: 600; border-bottom: 2px solid var(--border-strong); font-size: 0.78rem; letter-spacing: 0.5px; }
+    .styled-table td { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-secondary); }
+    .styled-table tr:hover td { background: rgba(0,212,255,0.03); }
+    .styled-table code { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--accent-primary); background: rgba(0,212,255,0.08); padding: 2px 6px; border-radius: 3px; }
+
+    /* === CALLOUT === */
+    .callout { border-left: 3px solid var(--accent-primary); background: rgba(0,212,255,0.04); padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+    .callout.warn { border-color: var(--accent-secondary); background: rgba(255,215,0,0.04); }
+    .callout.danger { border-color: var(--accent-danger); background: rgba(255,107,107,0.04); }
+    .callout.success { border-color: var(--accent-tertiary); background: rgba(0,255,136,0.04); }
+    .callout-title { font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; }
+    .callout-body { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* === FLOW DIAGRAM === */
+    .flow-diagram { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+    .flow-step { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; text-align: center; min-width: 120px; }
+    .flow-step .step-icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .flow-step .step-label { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); }
+    .flow-step .step-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; }
+    .flow-arrow { color: var(--accent-primary); font-size: 1.4rem; font-weight: 700; }
+
+    /* === TECH TAGS === */
+    .tech-tags { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .tag { padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5px; }
+    .tag-cyan { background: rgba(0,212,255,0.12); color: var(--accent-primary); border: 1px solid rgba(0,212,255,0.3); }
+    .tag-gold { background: rgba(255,215,0,0.12); color: var(--accent-secondary); border: 1px solid rgba(255,215,0,0.3); }
+    .tag-green { background: rgba(0,255,136,0.12); color: var(--accent-tertiary); border: 1px solid rgba(0,255,136,0.3); }
+    .tag-red { background: rgba(255,107,107,0.12); color: var(--accent-danger); border: 1px solid rgba(255,107,107,0.3); }
+    .tag-purple { background: rgba(188,140,255,0.12); color: var(--accent-purple); border: 1px solid rgba(188,140,255,0.3); }
+    .tag-orange { background: rgba(255,146,72,0.12); color: var(--accent-orange); border: 1px solid rgba(255,146,72,0.3); }
+
+    /* === COMPARISON === */
+    .compare-good { border-left: 3px solid var(--accent-tertiary); }
+    .compare-bad { border-left: 3px solid var(--accent-danger); }
+    .label-good::before { content: "✅ "; }
+    .label-bad::before { content: "❌ "; }
+
+    /* === ARCHITECTURE DIAGRAM === */
+    .arch-diagram { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 12px; padding: 24px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.3); }
+    .arch-layer { padding: 12px 20px; border-radius: 8px; margin: 6px auto; max-width: 600px; font-weight: 600; font-size: 0.85rem; }
+    .arch-layer.core { background: rgba(0,212,255,0.15); border: 1px solid var(--accent-primary); color: var(--accent-primary); }
+    .arch-layer.api { background: rgba(255,215,0,0.12); border: 1px solid var(--accent-secondary); color: var(--accent-secondary); }
+    .arch-children { display: flex; justify-content: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+    .arch-child { padding: 10px 18px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; min-width: 110px; }
+    .arch-child.csharp { background: rgba(188,140,255,0.12); border: 1px solid var(--accent-purple); color: var(--accent-purple); }
+    .arch-child.dynamo { background: rgba(0,255,136,0.12); border: 1px solid var(--accent-tertiary); color: var(--accent-tertiary); }
+    .arch-child.python { background: rgba(255,146,72,0.12); border: 1px solid var(--accent-orange); color: var(--accent-orange); }
+    .arch-connector { color: var(--text-muted); font-size: 1.2rem; margin: 4px 0; }
+
+    /* === PORTADA === */
+    .portada { text-align: center; }
+    .portada-title { font-size: clamp(2.2rem, 4.5vw, 3.5rem); font-weight: 900; line-height: 1.15; margin-bottom: 20px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-tertiary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .portada-subtitle { font-size: clamp(1rem, 1.8vw, 1.3rem); color: var(--text-secondary); margin-bottom: 30px; max-width: 700px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+    .portada-meta { font-size: 0.85rem; color: var(--text-muted); margin-top: 12px; }
+    .portada-line { width: 80px; height: 3px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-tertiary)); margin: 20px auto; border-radius: 2px; }
+
+    /* === CROSSHAIRS === */
+    .crosshair { position: absolute; color: rgba(0,212,255,0.15); font-size: 18px; font-family: 'JetBrains Mono', monospace; pointer-events: none; }
+    .crosshair.tl { top: 20px; left: 25px; }
+    .crosshair.tr { top: 20px; right: 25px; }
+    .crosshair.bl { bottom: 40px; left: 25px; }
+    .crosshair.br { bottom: 40px; right: 25px; }
+
+    /* === INLINE CODE === */
+    code:not(.code-block code) { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; background: rgba(0,212,255,0.08); color: var(--accent-primary); padding: 2px 7px; border-radius: 4px; }
+
+    /* === LISTS === */
+    .info-list { list-style: none; padding: 0; }
+    .info-list li { padding: 6px 0 6px 22px; position: relative; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
+    .info-list li::before { content: "▹"; color: var(--accent-primary); position: absolute; left: 0; font-weight: 700; }
+    .info-list li strong { color: var(--text-primary); }
+
+    /* === SEPARATOR === */
+    .sep { width: 50px; height: 2px; background: var(--accent-primary); margin: 12px 0; border-radius: 1px; opacity: 0.5; }
+
+    /* === FULLSCREEN BTN === */
+    .fs-btn { position: fixed; top: 16px; right: 24px; z-index: 60; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); width: 36px; height: 36px; border-radius: 6px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .fs-btn:hover { background: rgba(0,212,255,0.1); color: var(--accent-primary); border-color: var(--accent-primary); }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 1024px) {
+      .slide { padding: 40px 50px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .slide { padding: 30px 24px; }
+      .nav-arrow { width: 36px; height: 36px; font-size: 16px; opacity: 0.8; }
+      .nav-prev { left: 8px; }
+      .nav-next { right: 8px; }
+      .arch-children { flex-direction: column; align-items: center; }
+      .flow-diagram { flex-direction: column; }
+      .flow-arrow { transform: rotate(90deg); }
+      .crosshair { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="slider" id="slider">
+
+<!-- ============ SLIDE 0: PORTADA ============ -->
+<div class="slide" id="slide-0">
+  <div class="crosshair tl">+</div><div class="crosshair tr">+</div><div class="crosshair bl">+</div><div class="crosshair br">+</div>
+  <div class="portada slide-content">
+    <div class="tech-tags" style="justify-content:center;margin-bottom:24px;">
+      <span class="tag tag-purple">C#</span>
+      <span class="tag tag-green">Dynamo</span>
+      <span class="tag tag-orange">Python</span>
+      <span class="tag tag-cyan">Revit API</span>
+      <span class="tag tag-gold">pyRevit</span>
+    </div>
+    <div class="portada-title">Ecosistema de Desarrollo en Revit</div>
+    <div class="portada-line"></div>
+    <div class="portada-subtitle">Guía completa de interacción entre Revit, Revit API, Dynamo, Python y C# — Wrappers, transacciones y comunicación entre entornos</div>
+    <div class="portada-meta">Navegación: ← → Flechas &nbsp;|&nbsp; F = Pantalla completa &nbsp;|&nbsp; Swipe en móvil</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 1: CONTEXTO ============ -->
+<div class="slide" id="slide-1">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">CONTEXTO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">¿Por qué entender <span class="accent">cómo se comunican</span> los entornos?</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">En el ecosistema de Revit existen múltiples formas de automatizar y programar: nodos de Dynamo, scripts de Python dentro y fuera de Dynamo, y plugins en C#. Pero todos estos caminos convergen en un mismo punto: <strong style="color:var(--accent-primary)">la Revit API</strong>.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card glow">
+        <div class="card-header">🎯 El Hecho Fundamental</div>
+        <div class="card-body"><strong>Revit es la aplicación anfitriona (host application).</strong> Todo lo que ocurre — ya sea mediante Dynamo, Python, C# o pyRevit — termina ejecutándose a través de la Revit API. No existe otro camino.</div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header gold">🔗 Consecuencia Directa</div>
+        <div class="card-body">Un muro creado con Dynamo, un muro creado con pyRevit y un muro creado con un plugin en C# son <strong>exactamente el mismo objeto</strong> en el modelo de Revit. No hay diferencias. El muro vive en la base de datos interna y le es indiferente quién lo creó.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 2: ARQUITECTURA GENERAL ============ -->
+<div class="slide" id="slide-2">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">ARQUITECTURA</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Arquitectura General: <span class="accent">El Núcleo es Revit</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="arch-diagram">
+      <div class="arch-layer core">🏗️ REVIT — Aplicación &amp; Base de datos del modelo (.rvt)</div>
+      <div class="arch-connector">▼</div>
+      <div class="arch-layer api">⚙️ REVIT API (.NET) — RevitAPI.dll + RevitAPIUI.dll</div>
+      <div class="arch-connector">▼</div>
+      <div class="arch-children">
+        <div class="arch-child csharp">C# Addins<br><small style="opacity:0.7">IExternalCommand<br>IExternalApplication</small></div>
+        <div class="arch-child dynamo">Dynamo<br><small style="opacity:0.7">Nodos visuales<br>(Wrappers)</small></div>
+        <div class="arch-child python">Python<br><small style="opacity:0.7">pyRevit / RPS<br>Acceso directo</small></div>
+      </div>
+      <div class="arch-connector" style="margin-top:8px">▼</div>
+      <div class="arch-child dynamo" style="margin:0 auto;max-width:200px;">Python en Dynamo<br><small style="opacity:0.7">Nodo Python Script</small></div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="callout" style="margin-top:14px;">
+      <div class="callout-body">Todos los entornos convergen en el mismo punto: las clases y métodos de <code>Autodesk.Revit.DB</code>. Dynamo no tiene su propia forma de crear muros, pyRevit no tiene su propia forma de colocar familias. <strong>Todo pasa por la misma API.</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 3: REVIT API - ENSAMBLADOS ============ -->
+<div class="slide" id="slide-3">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge gold">REVIT API</span></div>
+  <div class="slide-content">
+    <div class="slide-title">La Revit API: <span class="accent-gold">El Canal Único</span> de Comunicación</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">La Revit API es una interfaz de programación basada en <strong>.NET Framework</strong> (y .NET Core en Revit 2025+). Está compuesta por dos ensamblados principales:</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card glow">
+        <div class="card-header">📦 RevitAPI.dll</div>
+        <div class="card-body">
+          Contiene todas las clases para <strong>manipular el modelo de datos</strong> de Revit:
+          <ul class="info-list" style="margin-top:8px;">
+            <li><code>Wall</code>, <code>Floor</code>, <code>FamilyInstance</code></li>
+            <li><code>Level</code>, <code>View</code>, <code>Parameter</code></li>
+            <li><code>FilteredElementCollector</code></li>
+            <li><code>Transaction</code>, <code>Element</code></li>
+            <li><code>XYZ</code>, <code>Line</code>, <code>Curve</code>, <code>Solid</code></li>
+          </ul>
+          <div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);">Namespace: <code>Autodesk.Revit.DB</code></div>
+        </div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header gold">📦 RevitAPIUI.dll</div>
+        <div class="card-body">
+          Contiene las clases para <strong>interactuar con la interfaz gráfica</strong> de Revit:
+          <ul class="info-list" style="margin-top:8px;">
+            <li><code>UIApplication</code>, <code>UIDocument</code></li>
+            <li><code>TaskDialog</code>, <code>Selection</code></li>
+            <li><code>IExternalCommand</code></li>
+            <li><code>IExternalApplication</code></li>
+            <li><code>IExternalEventHandler</code></li>
+          </ul>
+          <div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);">Namespace: <code>Autodesk.Revit.UI</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px;">📍 Ubicación física: <code>C:\Program Files\Autodesk\Revit 20XX\</code></div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 4: OBJETOS FUNDAMENTALES ============ -->
+<div class="slide" id="slide-4">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge gold">REVIT API</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Objetos <span class="accent-gold">Fundamentales</span> de la API</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header">Application</div>
+        <div class="card-body"><code>Autodesk.Revit.ApplicationServices.Application</code><br><br>Representa la <strong>instancia de Revit en ejecución</strong>. Acceso a la versión, creación de documentos, familias del sistema.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">Document</div>
+        <div class="card-body"><code>Autodesk.Revit.DB.Document</code><br><br>Representa un <strong>archivo .rvt abierto</strong>. Es el objeto más importante: elementos, vistas, familias, parámetros se acceden a través de él. Métodos: <code>doc.Create</code>, <code>doc.GetElement()</code>, <code>doc.Delete()</code>.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header purple">UIApplication</div>
+        <div class="card-body"><code>Autodesk.Revit.UI.UIApplication</code><br><br>Contraparte de interfaz de usuario de <code>Application</code>. Acceso a <code>UIDocument</code> y registro de eventos de UI.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header orange">UIDocument</div>
+        <div class="card-body"><code>Autodesk.Revit.UI.UIDocument</code><br><br>Contraparte de interfaz de <code>Document</code>. Manipula selección, fuerza regeneraciones, y accede al Document subyacente: <code>uidoc.Document</code>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 5: C# IExternalCommand ============ -->
+<div class="slide" id="slide-5">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge purple">C# ADDINS</span></div>
+  <div class="slide-content">
+    <div class="slide-title">IExternalCommand: <span class="accent">Acceso Directo</span> a la API</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">La interfaz más básica y directa. Crea un <strong>comando</strong> que Revit ejecuta bajo demanda (clic en botón del ribbon). Revit llama al método <code>Execute</code>, te pasa el <code>ExternalCommandData</code>, y operas directamente con las clases de la API. <strong>Sin intermediarios, sin wrappers, sin capas de abstracción.</strong></div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm">// Estructura básica de IExternalCommand</span>
+[<span class="fn">Transaction</span>(<span class="tp">TransactionMode</span>.Manual)]
+<span class="kw">public class</span> <span class="fn">MiComando</span> : <span class="tp">IExternalCommand</span>
+{
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">Execute</span>(
+        <span class="tp">ExternalCommandData</span> commandData,
+        <span class="kw">ref</span> <span class="tp">string</span> message,
+        <span class="tp">ElementSet</span> elements)
+    {
+        <span class="tp">UIDocument</span> uidoc = commandData.Application.ActiveUIDocument;
+        <span class="tp">Document</span> doc = uidoc.Document;
+
+        <span class="cm">// Leer datos (NO requiere transacción)</span>
+        <span class="tp">var</span> walls = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+            .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)).<span class="fn">ToElements</span>();
+
+        <span class="cm">// Modificar (SÍ requiere transacción)</span>
+        <span class="kw">using</span> (<span class="tp">Transaction</span> tx = <span class="kw">new</span> <span class="tp">Transaction</span>(doc, <span class="str">"Crear muro"</span>))
+        {
+            tx.<span class="fn">Start</span>();
+            <span class="tp">Wall</span>.<span class="fn">Create</span>(doc, line, level.Id, <span class="kw">false</span>);
+            tx.<span class="fn">Commit</span>();
+        }
+        <span class="kw">return</span> <span class="tp">Result</span>.Succeeded;
+    }
+}</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 6: IExternalApplication ============ -->
+<div class="slide" id="slide-6">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge purple">C# ADDINS</span></div>
+  <div class="slide-content">
+    <div class="slide-title">IExternalApplication <span class="accent">y el Archivo .addin</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header purple">IExternalApplication</div>
+        <div class="card-body">Crea un <strong>plugin que se carga al arrancar Revit</strong> y se descarga al cerrar. Uso principal: crear paneles en el ribbon y registrar botones que invocan tus <code>IExternalCommand</code>.<br><br>Recibe <code>UIControlledApplication</code> (versión restringida). <strong>No tienes acceso al Document en OnStartup</strong> porque puede que no haya ninguno abierto.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header gold">IExternalDBApplication</div>
+        <div class="card-body">Similar a <code>IExternalApplication</code> pero opera a <strong>nivel de base de datos (sin UI)</strong>. Para operaciones sin interacción con la interfaz: exportaciones automatizadas, procesamiento por lotes, etc.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm">&lt;!-- Archivo .addin → %AppData%\Autodesk\Revit\Addins\20XX\ --&gt;</span>
+<span class="kw">&lt;RevitAddIns&gt;</span>
+  <span class="kw">&lt;AddIn</span> <span class="fn">Type</span>=<span class="str">"Application"</span><span class="kw">&gt;</span>
+    <span class="kw">&lt;Name&gt;</span>Mi Plugin<span class="kw">&lt;/Name&gt;</span>
+    <span class="kw">&lt;Assembly&gt;</span>C:\ruta\a\MiPlugin.dll<span class="kw">&lt;/Assembly&gt;</span>
+    <span class="kw">&lt;FullClassName&gt;</span>MiNamespace.MiApp<span class="kw">&lt;/FullClassName&gt;</span>
+    <span class="kw">&lt;AddInId&gt;</span>GUID-UNICO-AQUI<span class="kw">&lt;/AddInId&gt;</span>
+  <span class="kw">&lt;/AddIn&gt;</span>
+<span class="kw">&lt;/RevitAddIns&gt;</span></div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 7: VENTAJAS C# ============ -->
+<div class="slide" id="slide-7">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge purple">C# ADDINS</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Ventajas del <span class="accent">C# Directo</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-3">
+      <div class="content-card"><div class="card-header">🔓 Acceso Completo</div><div class="card-body">Sin restricciones a toda la Revit API. Cada clase, cada método, cada evento está disponible.</div></div>
+      <div class="content-card"><div class="card-header green">⚡ Rendimiento</div><div class="card-body">Compilado, no interpretado. Ideal para procesar miles de elementos sin demora.</div></div>
+      <div class="content-card"><div class="card-header gold">🧠 IntelliSense</div><div class="card-body">Autocompletado completo en Visual Studio. Descubrimiento de API sin documentación.</div></div>
+      <div class="content-card"><div class="card-header purple">🐛 Depuración</div><div class="card-body">Breakpoints paso a paso, inspección de variables en tiempo real, call stack completo.</div></div>
+      <div class="content-card"><div class="card-header orange">📡 Eventos</div><div class="card-body">Acceso a eventos de Revit: <code>DocumentOpened</code>, <code>DocumentSaving</code>, <code>ViewActivated</code>, etc.</div></div>
+      <div class="content-card"><div class="card-header red">🖼️ UI Personalizada</div><div class="card-body">Interfaces WPF completas. <code>IExternalEventHandler</code> para integración con servicios web y threads externos.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 8: DYNAMO CONCEPTO ============ -->
+<div class="slide" id="slide-8">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">DYNAMO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Dynamo: La <span class="accent-green">Capa Visual</span> sobre la API</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Dynamo es un entorno de programación visual integrado con Revit (desde Revit 2017+). Técnicamente, <strong>Dynamo es un addin de Revit escrito en C#</strong> que implementa las interfaces de la Revit API para registrarse como plugin.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card glow">
+        <div class="card-header green">DynamoCore</div>
+        <div class="card-body">El <strong>motor de ejecución del grafo visual</strong>. Es independiente de Revit y puede funcionar con otras aplicaciones (Civil 3D, FormIt) o de manera standalone (Dynamo Sandbox).</div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header">DynamoRevit</div>
+        <div class="card-body">El <strong>paquete de nodos específicos para Revit</strong>. Este paquete traduce las operaciones de los nodos visuales en llamadas a la Revit API. Es el puente entre Dynamo y Revit.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="callout warn">
+      <div class="callout-title">⚠️ Punto Clave</div>
+      <div class="callout-body">Cuando abres Dynamo desde "Manage", estás abriendo un <strong>addin</strong> que tiene su propio entorno de ejecución. Dynamo NO es parte de Revit — es un plugin que usa la API de Revit.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 9: WRAPPERS ============ -->
+<div class="slide" id="slide-9">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">DYNAMO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Los Nodos de Dynamo: <span class="accent-green">Wrappers</span> (Envoltorios)</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Los nodos de Dynamo <strong>NO son la Revit API directamente</strong>. Son envoltorios (wrappers) que encapsulan llamadas a la Revit API y las presentan de manera más amigable.</div>
+  </div>
+  <div class="slide-content">
+    <div class="flow-diagram">
+      <div class="flow-step" style="border-color:var(--accent-tertiary);">
+        <div class="step-icon">🧩</div>
+        <div class="step-label">Wall.ByCurveAndHeight</div>
+        <div class="step-sub">Nodo Dynamo</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="border-color:var(--accent-secondary);">
+        <div class="step-icon">📦</div>
+        <div class="step-label">Revit.Elements.Wall</div>
+        <div class="step-sub">Wrapper que traduce</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="border-color:var(--accent-primary);">
+        <div class="step-icon">⚙️</div>
+        <div class="step-label">Wall.Create()</div>
+        <div class="step-sub">Revit API real</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="content-card" style="margin-top:10px;">
+      <div class="card-header gold">¿Qué hace internamente un nodo?</div>
+      <div class="card-body">
+        <strong>1.</strong> Recibe inputs del grafo (curva, altura, nivel) &nbsp;→&nbsp;
+        <strong>2.</strong> Convierte tipos de Dynamo a tipos de Revit API &nbsp;→&nbsp;
+        <strong>3.</strong> Abre una transacción internamente &nbsp;→&nbsp;
+        <strong>4.</strong> Llama al método real de la API (<code>Wall.Create</code>) &nbsp;→&nbsp;
+        <strong>5.</strong> Envuelve el resultado en un wrapper de Dynamo &nbsp;→&nbsp;
+        <strong>6.</strong> Cierra la transacción &nbsp;→&nbsp;
+        <strong>7.</strong> Devuelve el wrapper al grafo
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 10: TABLA DE TIPOS ============ -->
+<div class="slide" id="slide-10">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">DYNAMO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Sistema de Tipos: <span class="accent-green">Dynamo</span> vs <span class="accent">Revit API</span></div>
+  </div>
+  <div class="slide-content">
+    <table class="styled-table">
+      <thead><tr><th>Tipo en Dynamo (Wrapper)</th><th>Tipo en Revit API (Real)</th><th>Namespace Revit</th></tr></thead>
+      <tbody>
+        <tr><td><code>Revit.Elements.Wall</code></td><td><code>Autodesk.Revit.DB.Wall</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>Revit.Elements.Floor</code></td><td><code>Autodesk.Revit.DB.Floor</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>Revit.Elements.FamilyInstance</code></td><td><code>Autodesk.Revit.DB.FamilyInstance</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>Revit.Elements.Level</code></td><td><code>Autodesk.Revit.DB.Level</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>Revit.Elements.Views.FloorPlanView</code></td><td><code>Autodesk.Revit.DB.ViewPlan</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>DesignScript.Geometry.Point</code></td><td><code>Autodesk.Revit.DB.XYZ</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>DesignScript.Geometry.Line</code></td><td><code>Autodesk.Revit.DB.Line</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>DesignScript.Geometry.Curve</code></td><td><code>Autodesk.Revit.DB.Curve</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>DesignScript.Geometry.Solid</code></td><td><code>Autodesk.Revit.DB.Solid</code></td><td>Autodesk.Revit.DB</td></tr>
+        <tr><td><code>DesignScript.Geometry.Surface</code></td><td><code>Autodesk.Revit.DB.Face</code></td><td>Autodesk.Revit.DB</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============ SLIDE 11: UNWRAP ============ -->
+<div class="slide" id="slide-11">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge orange">UNWRAP / WRAP</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Desempaquetar (<span class="accent">Unwrap</span>): De Dynamo a Revit API</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Cuando trabajas con Python dentro de Dynamo y necesitas la Revit API directamente, debes <strong>desempaquetar</strong> los elementos de Dynamo para obtener el objeto real.</div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm"># El input IN[0] es un wrapper de Dynamo</span>
+dynamo_element = IN[<span class="num">0</span>]  <span class="cm"># Tipo: Revit.Elements.Wall (wrapper)</span>
+
+<span class="cm"># Método 1: Función de conveniencia de Dynamo</span>
+revit_element = <span class="fn">UnwrapElement</span>(dynamo_element)
+<span class="cm"># Ahora es: Autodesk.Revit.DB.Wall (objeto real)</span>
+
+<span class="cm"># Método 2: Propiedad .InternalElement (equivalente)</span>
+revit_element = dynamo_element.<span class="fn">InternalElement</span>
+<span class="cm"># Mismo resultado: Autodesk.Revit.DB.Wall</span>
+
+<span class="cm"># Ahora puedes usar métodos de la Revit API</span>
+location_curve = revit_element.Location
+wall_type = revit_element.WallType</div>
+  </div>
+  <div class="slide-content">
+    <div class="callout">
+      <div class="callout-body"><code>UnwrapElement()</code> es una función que Dynamo pone disponible automáticamente en los nodos Python Script. Internamente, llama a <code>.InternalElement</code>. <strong>Ambos métodos son equivalentes.</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 12: WRAP ============ -->
+<div class="slide" id="slide-12">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge orange">UNWRAP / WRAP</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Empaquetar (<span class="accent-gold">Wrap</span>): De Revit API a Dynamo</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Cuando creas o recuperas un elemento usando la Revit API directamente dentro de un nodo Python Script y quieres devolverlo al grafo, necesitas <strong>empaquetarlo con <code>.ToDSType()</code></strong>.</div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="kw">import</span> clr
+clr.AddReference(<span class="str">'RevitNodes'</span>)
+<span class="kw">import</span> Revit
+clr.<span class="fn">ImportExtensions</span>(Revit.Elements)  <span class="cm"># Añade .ToDSType()</span>
+
+<span class="cm"># Crear muro con la Revit API directamente</span>
+TransactionManager.Instance.<span class="fn">EnsureInTransaction</span>(doc)
+revit_wall = <span class="tp">Wall</span>.<span class="fn">Create</span>(doc, line, level.Id, <span class="kw">False</span>)
+TransactionManager.Instance.<span class="fn">TransactionTaskDone</span>()
+
+<span class="cm"># Empaquetar para devolver al grafo</span>
+dynamo_wall = revit_wall.<span class="fn">ToDSType</span>(<span class="kw">True</span>)
+<span class="cm">#   True  = elemento NUEVO (Dynamo rastreará su ID)</span>
+<span class="cm">#   False = elemento EXISTENTE</span>
+
+OUT = dynamo_wall  <span class="cm"># Sale como Revit.Elements.Wall (wrapper)</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="flow-diagram">
+      <div class="flow-step"><div class="step-icon">⚙️</div><div class="step-label">Revit API Object</div><div class="step-sub">Autodesk.Revit.DB.Wall</div></div>
+      <div class="flow-arrow" style="color:var(--accent-secondary);">.ToDSType() →</div>
+      <div class="flow-step" style="border-color:var(--accent-tertiary);"><div class="step-icon">🧩</div><div class="step-label">Dynamo Wrapper</div><div class="step-sub">Revit.Elements.Wall</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 13: GEOMETRÍA ============ -->
+<div class="slide" id="slide-13">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge orange">UNWRAP / WRAP</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Conversión de <span class="accent">Geometría</span> entre Sistemas</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Dynamo usa su propia biblioteca de geometría (<code>ProtoGeometry</code>) independiente de Revit. Se activan los métodos de conversión importando <code>Revit.GeometryConversion</code>.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header green">De Dynamo → Revit API</div>
+        <div class="card-body">
+          <table class="styled-table" style="margin:0;">
+            <thead><tr><th>Método</th><th>Resultado</th></tr></thead>
+            <tbody>
+              <tr><td><code>point.ToXyz()</code></td><td>XYZ</td></tr>
+              <tr><td><code>curve.ToRevitType()</code></td><td>Curve</td></tr>
+              <tr><td><code>solid.ToRevitType()</code></td><td>Solid</td></tr>
+              <tr><td><code>vector.ToXyz()</code></td><td>XYZ</td></tr>
+              <tr><td><code>plane.ToPlane()</code></td><td>Plane (Revit)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header">De Revit API → Dynamo</div>
+        <div class="card-body">
+          <table class="styled-table" style="margin:0;">
+            <thead><tr><th>Método</th><th>Resultado</th></tr></thead>
+            <tbody>
+              <tr><td><code>xyz.ToPoint()</code></td><td>Point</td></tr>
+              <tr><td><code>curve.ToProtoType()</code></td><td>Curve</td></tr>
+              <tr><td><code>solid.ToProtoType()</code></td><td>Solid</td></tr>
+              <tr><td><code>xyz.ToVector()</code></td><td>Vector</td></tr>
+              <tr><td><code>plane.ToPlane()</code></td><td>Plane (Dynamo)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block">clr.AddReference(<span class="str">'RevitNodes'</span>)
+<span class="kw">import</span> Revit
+clr.<span class="fn">ImportExtensions</span>(Revit.GeometryConversion)  <span class="cm"># Habilita .ToXyz(), .ToPoint(), etc.</span></div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 14: UNIDADES ============ -->
+<div class="slide" id="slide-14">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge red">ATENCIÓN</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Unidades: <span class="accent" style="color:var(--accent-danger)">Un Detalle Crucial</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">La Revit API trabaja internamente en <strong style="color:var(--accent-danger)">pies (feet)</strong>. Dynamo trabaja en las unidades del proyecto (metros/milímetros). Esta diferencia causa errores muy comunes.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card compare-bad">
+        <div class="card-header red label-bad">Sin conversión</div>
+        <div class="card-body">Si quieres un muro de 5 metros y escribes <code>5.0</code> en la Revit API, obtienes un muro de 5 pies = <strong>1.52 metros</strong>.</div>
+      </div>
+      <div class="content-card compare-good">
+        <div class="card-header green label-good">Con conversión</div>
+        <div class="card-body"><code>longitud_pies = 5.0 / 0.3048</code> → <strong>16.404 pies</strong> = 5 metros correctos.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm"># Conversión manual</span>
+longitud_pies = longitud_metros / <span class="num">0.3048</span>
+
+<span class="cm"># Usando la API (Revit 2022+)</span>
+<span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> UnitUtils, UnitTypeId
+longitud_pies = UnitUtils.<span class="fn">ConvertToInternalUnits</span>(<span class="num">5.0</span>, UnitTypeId.Meters)</div>
+  </div>
+  <div class="slide-content">
+    <div class="callout warn">
+      <div class="callout-body"><strong>En nodos visuales de Dynamo:</strong> usas directamente metros (o la unidad del proyecto). <strong>En Python dentro de Dynamo usando Revit API:</strong> debes convertir a pies manualmente.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 15: PYTHON EN DYNAMO ============ -->
+<div class="slide" id="slide-15">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">PYTHON EN DYNAMO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">El Nodo <span class="accent-green">Python Script</span>: Entorno de Ejecución</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header gold">IronPython 2.7 (Clásico)</div>
+        <div class="card-body">Implementación de Python 2.7 sobre .NET. Integración nativa con <code>clr.AddReference()</code>. Es el motor original de Dynamo, disponible en todas las versiones.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">CPython 3 (PythonNET)</div>
+        <div class="card-body">Python 3 estándar con acceso a .NET via <code>pythonnet</code>. Desde Dynamo 2.13+ (Revit 2022+). Soporta bibliotecas modernas (numpy, pandas). Diferencias sutiles en interop.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="content-card glow" style="margin-top:8px;">
+      <div class="card-header">📋 Estructura Básica del Nodo Python Script</div>
+      <div class="card-body">
+        <strong>1.</strong> <code>clr.AddReference('RevitAPI')</code> — Cargar ensamblados<br>
+        <strong>2.</strong> <code>doc = DocumentManager.Instance.CurrentDBDocument</code> — Obtener documento<br>
+        <strong>3.</strong> <code>IN[0], IN[1]...</code> — Recibir inputs del grafo<br>
+        <strong>4.</strong> Lógica de lectura (fuera de transacción)<br>
+        <strong>5.</strong> <code>EnsureInTransaction</code> / <code>TransactionTaskDone</code> — Modificaciones<br>
+        <strong>6.</strong> <code>OUT = resultado</code> — Enviar al puerto de salida
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 16: PYTHON COMPLETO ============ -->
+<div class="slide" id="slide-16">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">PYTHON EN DYNAMO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Código Completo del <span class="accent-green">Nodo Python Script</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="kw">import</span> clr
+
+<span class="cm"># 1. REFERENCIAS A ENSAMBLADOS</span>
+clr.AddReference(<span class="str">'RevitAPI'</span>)
+<span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> *
+
+clr.AddReference(<span class="str">'RevitServices'</span>)
+<span class="kw">from</span> RevitServices.Persistence <span class="kw">import</span> DocumentManager
+<span class="kw">from</span> RevitServices.Transactions <span class="kw">import</span> TransactionManager
+
+clr.AddReference(<span class="str">'RevitNodes'</span>)
+<span class="kw">import</span> Revit
+clr.<span class="fn">ImportExtensions</span>(Revit.Elements)           <span class="cm"># .ToDSType()</span>
+clr.<span class="fn">ImportExtensions</span>(Revit.GeometryConversion)  <span class="cm"># .ToXyz(), .ToPoint()</span>
+
+clr.AddReference(<span class="str">'ProtoGeometry'</span>)
+<span class="kw">from</span> Autodesk.DesignScript.Geometry <span class="kw">import</span> *
+
+<span class="cm"># 2. OBTENER DOCUMENTO</span>
+doc = DocumentManager.Instance.CurrentDBDocument
+
+<span class="cm"># 3. INPUTS</span>
+dato = IN[<span class="num">0</span>]
+
+<span class="cm"># 4. LECTURA (fuera de transacción)</span>
+levels = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Level).<span class="fn">ToElements</span>()
+
+<span class="cm"># 5. MODIFICACIÓN (dentro de transacción)</span>
+TransactionManager.Instance.<span class="fn">EnsureInTransaction</span>(doc)
+<span class="cm"># ... operaciones de escritura ...</span>
+TransactionManager.Instance.<span class="fn">TransactionTaskDone</span>()
+
+<span class="cm"># 6. OUTPUT</span>
+OUT = resultado</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 17: TRANSACTIONMANAGER VS TRANSACTION ============ -->
+<div class="slide" id="slide-17">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge red">CRÍTICO</span></div>
+  <div class="slide-content">
+    <div class="slide-title"><span class="accent" style="color:var(--accent-danger)">TransactionManager</span> vs <span class="accent">Transaction</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Dentro de Dynamo, <strong style="color:var(--accent-danger)">no debes usar la clase Transaction directamente</strong>. Dynamo maneja su propio sistema de transacciones para poder hacer rollback de toda la ejecución del grafo.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card compare-bad">
+        <div class="card-header red label-bad">INCORRECTO en Dynamo</div>
+        <div class="card-body">
+          <div class="code-block" style="margin:0;">tx = <span class="tp">Transaction</span>(doc, <span class="str">"Op"</span>)
+tx.<span class="fn">Start</span>()
+<span class="cm"># ... operaciones ...</span>
+tx.<span class="fn">Commit</span>()</div>
+          <div style="margin-top:8px;color:var(--accent-danger);font-size:0.8rem;">Causa: InvalidOperationException / conflictos de transacciones</div>
+        </div>
+      </div>
+      <div class="content-card compare-good">
+        <div class="card-header green label-good">CORRECTO en Dynamo</div>
+        <div class="card-body">
+          <div class="code-block" style="margin:0;">TransactionManager.Instance.<span class="fn">EnsureInTransaction</span>(doc)
+<span class="cm"># ... operaciones ...</span>
+TransactionManager.Instance.<span class="fn">TransactionTaskDone</span>()</div>
+          <div style="margin-top:8px;color:var(--accent-tertiary);font-size:0.8rem;">TransactionManager coordina con el grafo de Dynamo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="callout">
+      <div class="callout-body"><strong>Excepción:</strong> <code>SubTransaction</code> sí se puede usar dentro de Dynamo para agrupar operaciones parciales que se puedan revertir independientemente dentro de la transacción de Dynamo.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 18: PYREVIT ============ -->
+<div class="slide" id="slide-18">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge gold">PYREVIT</span></div>
+  <div class="slide-content">
+    <div class="slide-title">pyRevit: <span class="accent-gold">Python Fuera de Dynamo</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">pyRevit es un framework de extensibilidad para Revit. <strong>No es un entorno visual</strong> — es un sistema para crear scripts de Python que se ejecutan como comandos directos de Revit, organizados en carpetas que se mapean a pestañas y botones del ribbon.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card glow">
+        <div class="card-header gold">🔑 Diferencia Fundamental con Dynamo</div>
+        <div class="card-body">En pyRevit <strong>no hay wrappers</strong>. Cuando obtienes un muro, obtienes directamente un <code>Autodesk.Revit.DB.Wall</code>. No necesitas <code>UnwrapElement()</code> ni <code>.ToDSType()</code>. Todo es la Revit API pura.</div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header">🔧 Variables Automáticas</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li><code>__revit__</code> → UIApplication completa</li>
+            <li><code>revit.doc</code> → Document activo (atajo pyRevit)</li>
+            <li><code>revit.uidoc</code> → UIDocument</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> *  <span class="cm"># Acceso DIRECTO, sin wrappers</span>
+<span class="kw">from</span> pyrevit <span class="kw">import</span> revit, DB, UI, forms
+
+doc = revit.doc
+<span class="cm"># Lectura (sin transacción)</span>
+walls = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Wall).<span class="fn">ToElements</span>()
+
+<span class="cm"># Modificación (SÍ puedes usar Transaction directamente)</span>
+<span class="kw">with</span> revit.<span class="fn">Transaction</span>(<span class="str">"Crear muro"</span>):
+    <span class="tp">Wall</span>.<span class="fn">Create</span>(doc, line, level.Id, <span class="kw">False</span>)</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 19: RPS ============ -->
+<div class="slide" id="slide-19">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge gold">PYREVIT / RPS</span></div>
+  <div class="slide-content">
+    <div class="slide-title">RevitPythonShell: <span class="accent">Consola Interactiva</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">RevitPythonShell (RPS) es un addin que proporciona una <strong>consola interactiva de IronPython</strong> dentro de Revit. Similar a pyRevit: trabaja directamente con la Revit API sin wrappers, pero en modo REPL (Read-Eval-Print Loop).</div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm"># En la consola de RevitPythonShell:</span>
+<span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> *
+
+doc = __revit__.ActiveUIDocument.Document  <span class="cm"># Disponible automáticamente</span>
+
+<span class="cm"># Lectura directa</span>
+walls = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Wall).<span class="fn">ToElements</span>()
+<span class="kw">print</span>(<span class="str">"Hay {} muros"</span>.<span class="fn">format</span>(<span class="fn">len</span>(<span class="fn">list</span>(walls))))
+
+<span class="cm"># Modificación con Transaction directa</span>
+t = <span class="tp">Transaction</span>(doc, <span class="str">"Desde RPS"</span>)
+t.<span class="fn">Start</span>()
+<span class="cm"># ... operaciones ...</span>
+t.<span class="fn">Commit</span>()</div>
+  </div>
+  <div class="slide-content">
+    <div class="callout">
+      <div class="callout-body"><strong>Ideal para:</strong> prototipado rápido, exploración de la API, pruebas interactivas. Se ejecuta todo en tiempo real sin necesidad de archivos o configuración.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 20: TRANSACCIONES CONCEPTO ============ -->
+<div class="slide" id="slide-20">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Transacciones en Revit: <span class="accent">Concepto Fundamental</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="content-card glow">
+      <div class="card-header">📐 Definición</div>
+      <div class="card-body">Una transacción agrupa <strong>modificaciones al modelo de manera atómica</strong>: o todas se aplican, o ninguna. Cada transacción aparece en el historial de <strong>Undo</strong> de Revit, permitiendo al usuario revertir los cambios.</div>
+    </div>
+  </div>
+  <div class="slide-content" style="margin-top:16px;">
+    <div class="content-card" style="background:rgba(0,255,136,0.05);border-color:var(--accent-tertiary);">
+      <div class="card-header green" style="font-size:1.2rem;">🏆 Regla de Oro</div>
+      <div class="card-body" style="font-size:1rem;">
+        Todo lo que <strong style="color:var(--accent-tertiary)">LEE</strong> del modelo puede estar <strong>fuera</strong> de la transacción.<br>
+        Todo lo que <strong style="color:var(--accent-danger)">MODIFICA</strong> el modelo debe estar <strong>dentro</strong> de una transacción.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 21: FUERA DE TRANSACCIÓN ============ -->
+<div class="slide" id="slide-21">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Operaciones <span class="accent-green">SIN</span> Transacción (Lectura)</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">Estas operaciones solo leen información del modelo y pueden ejecutarse en cualquier momento:</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header green">Búsqueda de Elementos</div>
+        <div class="card-body">
+          <code>FilteredElementCollector(doc)</code><br>
+          <code>.OfClass(Wall).ToElements()</code><br>
+          <code>.OfCategory(BuiltInCategory.OST_Walls)</code><br>
+          <code>doc.GetElement(ElementId(12345))</code>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">Lectura de Parámetros</div>
+        <div class="card-body">
+          <code>wall.get_Parameter(...).AsDouble()</code><br>
+          <code>wall.WallType.Name</code><br>
+          <code>doc.ProjectInformation.Name</code><br>
+          <code>element.LookupParameter("Nombre")</code>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">Geometría y Ubicación</div>
+        <div class="card-body">
+          <code>wall.get_Geometry(Options())</code><br>
+          <code>wall.Location.Curve</code><br>
+          <code>wall.get_BoundingBox(None)</code><br>
+          <code>face.Area</code>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">Filtros y Vistas</div>
+        <div class="card-body">
+          <code>FilteredElementCollector.OfClass(View)</code><br>
+          <code>FilteredWorksetCollector(doc)</code><br>
+          <code>collector.OfClass(WallType)</code><br>
+          <code>collector.OfClass(Level)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 22: DENTRO DE TRANSACCIÓN ============ -->
+<div class="slide" id="slide-22">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge red">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Operaciones <span class="accent" style="color:var(--accent-danger)">CON</span> Transacción (Escritura)</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-3">
+      <div class="content-card" style="border-left:3px solid var(--accent-danger);">
+        <div class="card-header red">Creación</div>
+        <div class="card-body" style="font-size:0.78rem;">
+          <code>Wall.Create()</code><br>
+          <code>Floor.Create()</code><br>
+          <code>doc.Create.NewFamilyInstance()</code><br>
+          <code>Level.Create()</code><br>
+          <code>ViewPlan.Create()</code><br>
+          <code>Grid.Create()</code><br>
+          <code>doc.Create.NewDimension()</code>
+        </div>
+      </div>
+      <div class="content-card" style="border-left:3px solid var(--accent-orange);">
+        <div class="card-header orange">Modificación</div>
+        <div class="card-body" style="font-size:0.78rem;">
+          <code>param.Set(valor)</code><br>
+          <code>ElementTransformUtils.MoveElement()</code><br>
+          <code>ElementTransformUtils.RotateElement()</code><br>
+          <code>ElementTransformUtils.CopyElement()</code><br>
+          <code>wall.ChangeTypeId()</code><br>
+          <code>doc.Paint()</code><br>
+          <code>JoinGeometryUtils.JoinGeometry()</code>
+        </div>
+      </div>
+      <div class="content-card" style="border-left:3px solid var(--accent-purple);">
+        <div class="card-header purple">Eliminación y Otros</div>
+        <div class="card-body" style="font-size:0.78rem;">
+          <code>doc.Delete(elementId)</code><br>
+          <code>doc.Create.NewGroup()</code><br>
+          <code>SolidSolidCutUtils.AddCut...()</code><br>
+          <code>location.Curve = newLine</code><br>
+          <code>doc.Regenerate()</code>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="callout danger">
+      <div class="callout-body"><strong>Si intentas modificar fuera de transacción:</strong> <code style="color:var(--accent-danger)">InvalidOperationException: "Modifying is forbidden because the document has no open transaction."</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 23: EJEMPLO SEPARACIÓN ============ -->
+<div class="slide" id="slide-23">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Ejemplo: <span class="accent">Separación Lectura / Escritura</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm"># ===== FUERA DE TRANSACCIÓN: Preparación y lectura =====</span>
+levels = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Level).<span class="fn">ToElements</span>()
+base_level = <span class="fn">sorted</span>(levels, key=<span class="kw">lambda</span> l: l.Elevation)[<span class="num">0</span>]
+
+wall_types = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(WallType).<span class="fn">ToElements</span>()
+target_type = <span class="fn">next</span>((wt <span class="kw">for</span> wt <span class="kw">in</span> wall_types <span class="kw">if</span> wt.Name == <span class="str">"Generic - 200mm"</span>), <span class="kw">None</span>)
+
+line = Line.<span class="fn">CreateBound</span>(<span class="fn">XYZ</span>(<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>), <span class="fn">XYZ</span>(<span class="num">30</span>/<span class="num">0.3048</span>, <span class="num">0</span>, <span class="num">0</span>))
+height = <span class="num">3.0</span> / <span class="num">0.3048</span>
+
+<span class="cm"># ===== DENTRO DE TRANSACCIÓN: Solo modificaciones =====</span>
+<span class="kw">with</span> revit.<span class="fn">Transaction</span>(<span class="str">"Crear muro"</span>):
+    wall = <span class="tp">Wall</span>.<span class="fn">Create</span>(doc, line, target_type.Id, base_level.Id, height, <span class="num">0.0</span>, <span class="kw">False</span>, <span class="kw">True</span>)
+    wall.<span class="fn">get_Parameter</span>(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS).<span class="fn">Set</span>(<span class="str">"Creado por script"</span>)
+
+<span class="cm"># ===== FUERA DE TRANSACCIÓN: Post-procesamiento =====</span>
+wall_length = wall.<span class="fn">get_Parameter</span>(BuiltInParameter.CURVE_ELEM_LENGTH).<span class="fn">AsDouble</span>()</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 24: TIPOS DE TRANSACCIONES ============ -->
+<div class="slide" id="slide-24">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Tipos de <span class="accent">Transacciones</span> en la Revit API</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-3">
+      <div class="content-card glow">
+        <div class="card-header">Transaction</div>
+        <div class="card-body">La más común. Agrupa operaciones en <strong>una entrada de Undo</strong>.<br><br><code>tx.Start()</code><br>...<br><code>tx.Commit()</code> o <code>tx.RollBack()</code></div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header gold">SubTransaction</div>
+        <div class="card-body">Agrupa operaciones <strong>dentro de una transacción abierta</strong>. Permite rollback parcial sin afectar el resto.<br><br><code>sub.Start()</code><br>...<br><code>sub.Commit()</code> o <code>sub.RollBack()</code></div>
+      </div>
+      <div class="content-card glow">
+        <div class="card-header green">TransactionGroup</div>
+        <div class="card-body">Agrupa <strong>múltiples transacciones</strong> bajo un solo Undo. Útil cuando necesitas commit intermedio para regenerar.<br><br><code>tg.Start()</code><br>...<br><code>tg.Assimilate()</code></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="cm"># TransactionGroup: múltiples Transaction aparecen como un solo Undo</span>
+tg = <span class="tp">TransactionGroup</span>(doc, <span class="str">"Operación compleja"</span>)
+tg.<span class="fn">Start</span>()
+
+t1 = <span class="tp">Transaction</span>(doc, <span class="str">"Paso 1"</span>); t1.<span class="fn">Start</span>(); <span class="cm"># ops...</span> t1.<span class="fn">Commit</span>()
+<span class="cm"># Modelo regenerado con cambios del paso 1</span>
+t2 = <span class="tp">Transaction</span>(doc, <span class="str">"Paso 2"</span>); t2.<span class="fn">Start</span>(); <span class="cm"># ops...</span> t2.<span class="fn">Commit</span>()
+
+tg.<span class="fn">Assimilate</span>()  <span class="cm"># Une todo en una sola entrada de Undo</span></div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 25: TRANSACCIONES POR ENTORNO ============ -->
+<div class="slide" id="slide-25">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">TRANSACCIONES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Transacciones <span class="accent">por Entorno</span>: Resumen</div>
+  </div>
+  <div class="slide-content">
+    <table class="styled-table">
+      <thead><tr><th>Entorno</th><th>Clase / Mecanismo</th><th>Quién la Maneja</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td style="color:var(--accent-purple);font-weight:600;">C# (IExternalCommand)</td><td><code>Transaction</code>, <code>SubTransaction</code>, <code>TransactionGroup</code></td><td>El desarrollador</td><td>Control total. Requiere <code>[Transaction(Manual)]</code></td></tr>
+        <tr><td style="color:var(--accent-tertiary);font-weight:600;">Dynamo (Nodos)</td><td>Automática (interna)</td><td>Dynamo automáticamente</td><td>El usuario no ve ni controla las transacciones</td></tr>
+        <tr><td style="color:var(--accent-tertiary);font-weight:600;">Dynamo (Python)</td><td><code>TransactionManager</code></td><td>Dynamo (via TM)</td><td style="color:var(--accent-danger);font-weight:600;">NO usar Transaction directa</td></tr>
+        <tr><td style="color:var(--accent-secondary);font-weight:600;">pyRevit</td><td><code>Transaction</code> o <code>revit.Transaction()</code></td><td>El desarrollador</td><td>Libertad total como en C#</td></tr>
+        <tr><td style="color:var(--accent-secondary);font-weight:600;">RevitPythonShell</td><td><code>Transaction</code> directa</td><td>El desarrollador</td><td>Acceso directo, igual que pyRevit</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============ SLIDE 26: DYNAMO API VS REVIT API ============ -->
+<div class="slide" id="slide-26">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge purple">APIS</span></div>
+  <div class="slide-content">
+    <div class="slide-title"><span class="accent-green">Dynamo API</span> vs <span class="accent">Revit API</span>: Son Cosas Diferentes</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">La "Dynamo API" son las clases para <strong>extender el propio Dynamo</strong>: crear nodos personalizados, manipular el grafo, etc. No es lo mismo que la Revit API.</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header green">Ensamblados de Dynamo API</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li><code>DynamoCore.dll</code> — Motor de ejecución, clases base</li>
+            <li><code>DynamoServices.dll</code> — Registro de nodos</li>
+            <li><code>ProtoGeometry.dll</code> — Geometría de Dynamo</li>
+            <li><code>DSCoreNodes.dll</code> — Nodos fundamentales</li>
+            <li><code>RevitNodes.dll</code> — Nodos/wrappers para Revit</li>
+            <li><code>RevitServices.dll</code> — DocumentManager, TransactionManager</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header">Crear Nodos Personalizados (C#)</div>
+        <div class="card-body">
+          Paquetes como Clockwork, archi-lab, BimorphNodes usan la Dynamo API + Revit API juntas para crear nodos custom:
+          <div class="code-block" style="margin-top:8px;font-size:0.72rem;"><span class="kw">public static double</span> <span class="fn">WallHeight</span>(Revit.Elements.<span class="tp">Wall</span> wall)
+{
+    <span class="cm">// Desempaquetar</span>
+    <span class="kw">var</span> rWall = (<span class="tp">DB.Wall</span>)wall.InternalElement;
+    <span class="cm">// Usar Revit API</span>
+    <span class="kw">return</span> rWall.<span class="fn">get_Parameter</span>(...);
+}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 27: ELEMENT BINDING ============ -->
+<div class="slide" id="slide-27">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">VISIBILIDAD</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Element Binding: El Comportamiento <span class="accent-green">Especial</span> de Dynamo</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle"><strong>Todos los entornos modifican la misma base de datos.</strong> Un muro creado con Dynamo aparece en Revit y se puede editar con C# o pyRevit. Pero Dynamo tiene un sistema especial de vinculación:</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header green">¿Qué es Element Binding?</div>
+        <div class="card-body">Cuando Dynamo crea un elemento, <strong>guarda su ElementId internamente</strong>. Si vuelves a ejecutar el grafo, en lugar de crear uno nuevo, <strong>modifica el existente</strong>. El binding se almacena en un esquema extensible dentro del .rvt.</div>
+      </div>
+      <div class="content-card">
+        <div class="card-header gold">Consecuencias</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Si cambias un input y re-ejecutas → <strong>Dynamo modifica</strong> el elemento vinculado</li>
+            <li>Si <strong>eliminas manualmente</strong> el elemento y re-ejecutas → Dynamo crea uno nuevo</li>
+            <li>Si <strong>modificas manualmente</strong> el elemento y re-ejecutas → Dynamo <strong>sobreescribe</strong> tus cambios</li>
+            <li>Si borras el .dyn → los elementos persisten, sin binding</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 28: GEOMETRÍA DYNAMO VS REVIT ============ -->
+<div class="slide" id="slide-28">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">VISIBILIDAD</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Geometría de Dynamo <span class="accent" style="color:var(--accent-danger)">≠</span> Geometría de Revit</div>
+  </div>
+  <div class="slide-content">
+    <div class="slide-subtitle">La geometría creada con los nodos puros de Dynamo (Point, Line, Surface, Solid del grupo "Geometry") <strong style="color:var(--accent-danger)">NO existe en el modelo de Revit</strong>. Es geometría temporal que solo vive en la vista previa de Dynamo.</div>
+  </div>
+  <div class="slide-content">
+    <div class="flow-diagram">
+      <div class="flow-step" style="border-color:var(--accent-tertiary);min-width:180px;">
+        <div class="step-icon">📐</div>
+        <div class="step-label">Geometría de Dynamo</div>
+        <div class="step-sub">Point, Curve, Solid</div>
+        <div class="step-sub" style="color:var(--accent-danger);font-weight:600;margin-top:4px;">NO existe en Revit</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="flex-direction:column;min-width:220px;gap:8px;">
+        <div class="step-label" style="font-size:0.75rem;margin-bottom:4px;">Para que exista en Revit:</div>
+        <div style="font-size:0.72rem;text-align:left;">
+          <code>DirectShape.ByGeometry</code><br>
+          <code>ImportInstance.ByGeometries</code><br>
+          <code>FamilyInstance.ByGeometry</code><br>
+          <span style="color:var(--text-muted);">O usar como input de elemento Revit</span>
+        </div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="border-color:var(--accent-primary);min-width:180px;">
+        <div class="step-icon">🏗️</div>
+        <div class="step-label">Elemento en Revit</div>
+        <div class="step-sub">DirectShape / Wall / etc.</div>
+        <div class="step-sub" style="color:var(--accent-tertiary);font-weight:600;margin-top:4px;">SÍ existe en el modelo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 29: TABLA COMPARATIVA ============ -->
+<div class="slide" id="slide-29">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">COMPARATIVA</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Tabla Comparativa <span class="accent">General</span></div>
+  </div>
+  <div class="slide-content">
+    <table class="styled-table" style="font-size:0.75rem;">
+      <thead><tr><th>Aspecto</th><th style="color:var(--accent-purple)">C# Addin</th><th style="color:var(--accent-tertiary)">Dynamo (Nodos)</th><th style="color:var(--accent-tertiary)">Python en Dynamo</th><th style="color:var(--accent-secondary)">pyRevit</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Acceso a API</strong></td><td>Directo</td><td>Wrappers</td><td>Directo (unwrap)</td><td>Directo</td></tr>
+        <tr><td><strong>Lenguaje</strong></td><td>C#</td><td>Visual (nodos)</td><td>Python 2.7 / 3.x</td><td>Python 2.7 / 3.x</td></tr>
+        <tr><td><strong>Compilación</strong></td><td>Sí (.dll)</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><td><strong>Transacciones</strong></td><td>Transaction manual</td><td>Automáticas</td><td>TransactionManager</td><td>Transaction manual</td></tr>
+        <tr><td><strong>Wrappers</strong></td><td>No</td><td>Sí</td><td>Sí (inputs)</td><td>No</td></tr>
+        <tr><td><strong>Unwrap necesario</strong></td><td>No</td><td>N/A</td><td>Sí</td><td>No</td></tr>
+        <tr><td><strong>Acceso a UI</strong></td><td>Completo</td><td>Limitado</td><td>Limitado</td><td>Completo</td></tr>
+        <tr><td><strong>Depuración</strong></td><td>Visual Studio</td><td>Limitada</td><td>print()</td><td>print()</td></tr>
+        <tr><td><strong>Rendimiento</strong></td><td>Alto</td><td>Medio</td><td>Medio-Bajo</td><td>Medio</td></tr>
+        <tr><td><strong>Eventos Revit</strong></td><td>Sí</td><td>No</td><td>No</td><td>Sí (hooks)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============ SLIDE 30: CUÁNDO USAR CADA UNO ============ -->
+<div class="slide" id="slide-30">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge">GUÍA DE USO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">¿Cuándo Usar <span class="accent">Cada Entorno</span>?</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card">
+        <div class="card-header purple">C# — Cuando necesitas...</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Máximo rendimiento (miles de elementos)</li>
+            <li>UI personalizada con WPF</li>
+            <li>Eventos de Revit (DocumentOpened, etc.)</li>
+            <li>Producto comercial o herramienta empresarial</li>
+            <li><code>IExternalEventHandler</code> para servicios web</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header green">Dynamo (Nodos) — Cuando necesitas...</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Flujo visual y geométrico (diseño paramétrico)</li>
+            <li>Usuarios que no son programadores</li>
+            <li>Iteración rápida con feedback visual</li>
+            <li>Lógica sin bucles complejos</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header">Python en Dynamo — Cuando necesitas...</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Lógica que los nodos no pueden expresar</li>
+            <li>Combinar interfaz visual + potencia de la API</li>
+            <li>Bucles complejos o manejo de errores</li>
+            <li>Un nodo personalizado rápido</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card">
+        <div class="card-header gold">pyRevit — Cuando necesitas...</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Herramientas de productividad rápidas</li>
+            <li>Equipo que ya conoce Python</li>
+            <li>Distribución fácil (carpetas compartidas)</li>
+            <li>Hooks a eventos sin compilar C#</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 31: EJEMPLO C# ============ -->
+<div class="slide" id="slide-31">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge purple">EJEMPLO INTEGRADO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Mismo Objetivo, Diferente Entorno: <span class="accent" style="color:var(--accent-purple)">C#</span></div>
+    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:-12px;">Objetivo: Obtener muros estructurales del Nivel 1 y cambiar su comentario</div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block" style="font-size:0.72rem;">[<span class="fn">Transaction</span>(<span class="tp">TransactionMode</span>.Manual)]
+<span class="kw">public class</span> <span class="fn">CambiarComentarios</span> : <span class="tp">IExternalCommand</span>
+{
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">Execute</span>(<span class="tp">ExternalCommandData</span> commandData, <span class="kw">ref string</span> message, <span class="tp">ElementSet</span> elements)
+    {
+        <span class="tp">Document</span> doc = commandData.Application.ActiveUIDocument.Document;
+
+        <span class="cm">// LECTURA (fuera de transacción)</span>
+        <span class="tp">Level</span> level1 = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+            .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Level</span>)).Cast&lt;<span class="tp">Level</span>&gt;()
+            .<span class="fn">FirstOrDefault</span>(l => l.Name == <span class="str">"Level 1"</span>);
+
+        <span class="tp">List</span>&lt;<span class="tp">Wall</span>&gt; structuralWalls = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+            .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)).Cast&lt;<span class="tp">Wall</span>&gt;()
+            .Where(w => w.StructuralUsage != <span class="tp">StructuralWallUsage</span>.NonBearing
+                     && w.LevelId == level1.Id).ToList();
+
+        <span class="cm">// ESCRITURA (dentro de transacción)</span>
+        <span class="kw">using</span> (<span class="tp">Transaction</span> tx = <span class="kw">new</span> <span class="tp">Transaction</span>(doc, <span class="str">"Actualizar"</span>))
+        {
+            tx.<span class="fn">Start</span>();
+            <span class="kw">foreach</span> (<span class="tp">Wall</span> w <span class="kw">in</span> structuralWalls)
+                w.<span class="fn">get_Parameter</span>(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+                 .<span class="fn">Set</span>(<span class="str">"Muro estructural - Nivel 1"</span>);
+            tx.<span class="fn">Commit</span>();
+        }
+        <span class="kw">return</span> <span class="tp">Result</span>.Succeeded;
+    }
+}</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 32: EJEMPLO PYTHON DYNAMO ============ -->
+<div class="slide" id="slide-32">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">EJEMPLO INTEGRADO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Mismo Objetivo, Diferente Entorno: <span class="accent-green">Python en Dynamo</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="kw">import</span> clr
+clr.AddReference(<span class="str">'RevitAPI'</span>)
+<span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> *
+clr.AddReference(<span class="str">'RevitServices'</span>)
+<span class="kw">from</span> RevitServices.Persistence <span class="kw">import</span> DocumentManager
+<span class="kw">from</span> RevitServices.Transactions <span class="kw">import</span> TransactionManager
+
+doc = DocumentManager.Instance.CurrentDBDocument
+
+<span class="cm"># LECTURA (fuera de transacción)</span>
+levels = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Level).<span class="fn">ToElements</span>()
+level1 = <span class="fn">next</span>((l <span class="kw">for</span> l <span class="kw">in</span> levels <span class="kw">if</span> l.Name == <span class="str">"Level 1"</span>), <span class="kw">None</span>)
+
+walls = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Wall).<span class="fn">ToElements</span>()
+structural = [w <span class="kw">for</span> w <span class="kw">in</span> walls
+    <span class="kw">if</span> w.StructuralUsage != StructuralWallUsage.NonBearing
+    <span class="kw">and</span> w.LevelId == level1.Id]
+
+<span class="cm"># ESCRITURA (TransactionManager, NO Transaction directa)</span>
+TransactionManager.Instance.<span class="fn">EnsureInTransaction</span>(doc)
+<span class="kw">for</span> w <span class="kw">in</span> structural:
+    w.<span class="fn">get_Parameter</span>(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\
+     .<span class="fn">Set</span>(<span class="str">"Muro estructural - Nivel 1"</span>)
+TransactionManager.Instance.<span class="fn">TransactionTaskDone</span>()
+
+OUT = <span class="str">"Se actualizaron {} muros"</span>.<span class="fn">format</span>(<span class="fn">len</span>(structural))</div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 33: EJEMPLO PYREVIT ============ -->
+<div class="slide" id="slide-33">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge gold">EJEMPLO INTEGRADO</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Mismo Objetivo, Diferente Entorno: <span class="accent-gold">pyRevit</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="code-block"><span class="kw">from</span> Autodesk.Revit.DB <span class="kw">import</span> *
+<span class="kw">from</span> pyrevit <span class="kw">import</span> revit
+
+doc = revit.doc
+
+<span class="cm"># LECTURA (fuera de transacción) — sin wrappers, API directa</span>
+levels = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Level).<span class="fn">ToElements</span>()
+level1 = <span class="fn">next</span>((l <span class="kw">for</span> l <span class="kw">in</span> levels <span class="kw">if</span> l.Name == <span class="str">"Level 1"</span>), <span class="kw">None</span>)
+
+walls = <span class="fn">FilteredElementCollector</span>(doc).<span class="fn">OfClass</span>(Wall).<span class="fn">ToElements</span>()
+structural = [w <span class="kw">for</span> w <span class="kw">in</span> walls
+    <span class="kw">if</span> w.StructuralUsage != StructuralWallUsage.NonBearing
+    <span class="kw">and</span> w.LevelId == level1.Id]
+
+<span class="cm"># ESCRITURA (Transaction directa de pyRevit — SÍ se puede)</span>
+<span class="kw">with</span> revit.<span class="fn">Transaction</span>(<span class="str">"Actualizar comentarios"</span>):
+    <span class="kw">for</span> w <span class="kw">in</span> structural:
+        w.<span class="fn">get_Parameter</span>(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\
+         .<span class="fn">Set</span>(<span class="str">"Muro estructural - Nivel 1"</span>)
+
+<span class="kw">print</span>(<span class="str">"Se actualizaron {} muros"</span>.<span class="fn">format</span>(<span class="fn">len</span>(structural)))</div>
+  </div>
+  <div class="slide-content">
+    <div class="callout success">
+      <div class="callout-body">En los tres ejemplos, la lógica es idéntica: <code>FilteredElementCollector</code>, <code>Wall</code>, <code>Level</code>, <code>BuiltInParameter</code>. La diferencia está en <strong>cómo se obtiene el Document</strong> y <strong>cómo se manejan las transacciones</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 34: ERRORES COMUNES ============ -->
+<div class="slide" id="slide-34">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge red">ERRORES COMUNES</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Errores <span class="accent" style="color:var(--accent-danger)">Frecuentes</span> y Soluciones</div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card compare-bad">
+        <div class="card-header red">Transaction dentro de Dynamo</div>
+        <div class="card-body"><strong>Síntoma:</strong> InvalidOperationException<br><strong>Causa:</strong> Usar <code>Transaction</code> directa en Python Script<br><strong>Solución:</strong> Usar <code>TransactionManager.Instance.EnsureInTransaction(doc)</code></div>
+      </div>
+      <div class="content-card compare-bad">
+        <div class="card-header red">Olvidar desempaquetar</div>
+        <div class="card-body"><strong>Síntoma:</strong> "Method not found" / AttributeError<br><strong>Causa:</strong> Intentar métodos de Revit API sobre wrapper de Dynamo<br><strong>Solución:</strong> <code>UnwrapElement(element)</code> o <code>.InternalElement</code></div>
+      </div>
+      <div class="content-card compare-bad">
+        <div class="card-header red">No convertir unidades</div>
+        <div class="card-body"><strong>Síntoma:</strong> Muro de 5m aparece de 1.52m<br><strong>Causa:</strong> Revit API usa pies, no metros<br><strong>Solución:</strong> <code>metros / 0.3048</code></div>
+      </div>
+      <div class="content-card compare-bad">
+        <div class="card-header red">Modificar sin transacción</div>
+        <div class="card-body"><strong>Síntoma:</strong> "Modifying is forbidden..."<br><strong>Causa:</strong> Operación de escritura sin Transaction abierta<br><strong>Solución:</strong> Envolver en la transacción apropiada del entorno</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 35: BUENAS PRÁCTICAS ============ -->
+<div class="slide" id="slide-35">
+  <div class="crosshair tl">+</div><div class="crosshair br">+</div>
+  <div class="slide-content"><span class="section-badge green">BUENAS PRÁCTICAS</span></div>
+  <div class="slide-content">
+    <div class="slide-title">Recomendaciones <span class="accent-green">Profesionales</span></div>
+  </div>
+  <div class="slide-content">
+    <div class="grid-2">
+      <div class="content-card compare-good">
+        <div class="card-header green">Transacciones</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Mantén las transacciones <strong>lo más cortas posible</strong></li>
+            <li>Toda la preparación y lectura <strong>fuera</strong></li>
+            <li>Usa <code>TransactionGroup</code> para múltiples commits con un solo Undo</li>
+            <li>Nombra descriptivamente: aparecen en el historial de Undo</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card compare-good">
+        <div class="card-header green">Rendimiento</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Usa <code>FilteredElementCollector</code> con <strong>filtros específicos</strong> (más eficiente que filtrar en Python)</li>
+            <li>En C#, usa <code>using</code> con Transaction para cierre seguro</li>
+            <li>Dispón geometrías de Dynamo con <code>.Dispose()</code> para evitar memory leaks</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card compare-good">
+        <div class="card-header green">Dynamo Python</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Siempre importa <code>RevitNodes</code> y <code>RevitServices</code></li>
+            <li>Recuerda <code>.ImportExtensions()</code> para conversiones</li>
+            <li>Usa <code>doc.Regenerate()</code> dentro de transacción si necesitas valores actualizados entre operaciones</li>
+          </ul>
+        </div>
+      </div>
+      <div class="content-card compare-good">
+        <div class="card-header green">General</div>
+        <div class="card-body">
+          <ul class="info-list">
+            <li>Recuerda: <strong>un pie = 0.3048 metros</strong></li>
+            <li>Verifica que <code>FamilySymbol.IsActive</code> antes de usarlo</li>
+            <li>Usa <code>try/except</code> (Python) o <code>try/catch</code> (C#) en código de producción</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 36: CIERRE ============ -->
+<div class="slide" id="slide-36">
+  <div class="crosshair tl">+</div><div class="crosshair tr">+</div><div class="crosshair bl">+</div><div class="crosshair br">+</div>
+  <div class="portada slide-content">
+    <div class="portada-title" style="font-size:clamp(1.8rem,3.5vw,2.8rem);">Resumen de Puntos Clave</div>
+    <div class="portada-line"></div>
+    <div style="max-width:750px;margin:0 auto;text-align:left;">
+      <div class="content-card" style="margin-bottom:10px;">
+        <div class="card-body" style="font-size:0.88rem;line-height:1.8;">
+          <strong style="color:var(--accent-primary);">1.</strong> Todo pasa por la <strong>Revit API</strong> — RevitAPI.dll y RevitAPIUI.dll<br>
+          <strong style="color:var(--accent-tertiary);">2.</strong> Dynamo <strong>envuelve (wraps)</strong> la API en tipos propios — desempaqueta con <code>UnwrapElement()</code><br>
+          <strong style="color:var(--accent-secondary);">3.</strong> pyRevit y C# acceden <strong>directamente</strong> — sin wrappers<br>
+          <strong style="color:var(--accent-purple);">4.</strong> En Dynamo usa <code>TransactionManager</code> — en pyRevit/C# usa <code>Transaction</code> directa<br>
+          <strong style="color:var(--accent-orange);">5.</strong> <strong>Lectura fuera</strong> de transacción — <strong>Escritura dentro</strong><br>
+          <strong style="color:var(--accent-danger);">6.</strong> Revit API trabaja en <strong>pies</strong> — siempre convierte unidades<br>
+          <strong style="color:var(--accent-primary);">7.</strong> Un elemento creado en cualquier entorno <strong>es el mismo objeto</strong> en el modelo
+        </div>
+      </div>
+    </div>
+    <div class="portada-meta" style="margin-top:20px;">
+      <div class="tech-tags" style="justify-content:center;">
+        <span class="tag tag-cyan">RevitAPI.dll</span>
+        <span class="tag tag-gold">RevitAPIUI.dll</span>
+        <span class="tag tag-green">Autodesk.Revit.DB</span>
+        <span class="tag tag-purple">Autodesk.Revit.UI</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end slider -->
+
+<button class="nav-arrow nav-prev" id="prevBtn">‹</button>
+<button class="nav-arrow nav-next" id="nextBtn">›</button>
+<button class="fs-btn" id="fsBtn" title="Pantalla completa (F)">⛶</button>
+<div class="dots" id="dots"></div>
+<div class="page-number" id="pageNumber"></div>
+
+<script>
+  const slider = document.getElementById('slider');
+  const slides = document.querySelectorAll('.slide');
+  const dots = document.getElementById('dots');
+  const progressBar = document.getElementById('progressBar');
+  const pageNumber = document.getElementById('pageNumber');
+  let current = 0;
+  const total = slides.length;
+
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goTo(i);
+    dots.appendChild(dot);
+  });
+
+  function goTo(n) {
+    current = Math.max(0, Math.min(n, total - 1));
+    slider.style.transform = `translateX(-${current * 100}vw)`;
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+    progressBar.style.width = `${((current + 1) / total) * 100}%`;
+    pageNumber.textContent = `${current + 1} / ${total}`;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+  }
+
+  document.getElementById('prevBtn').onclick = () => goTo(current - 1);
+  document.getElementById('nextBtn').onclick = () => goTo(current + 1);
+  document.getElementById('fsBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+
+  let touchStartX = 0, touchStartY = 0;
+  slider.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  slider.addEventListener('touchend', e => {
+    const diffX = touchStartX - e.changedTouches[0].clientX;
+    const diffY = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
+      goTo(current + (diffX > 0 ? 1 : -1));
+    }
+  }, { passive: true });
+
+  goTo(0);
+</script>
+</body>
+</html>
